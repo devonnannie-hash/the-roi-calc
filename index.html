@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ROI Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;700&family=Oswald:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --accent: #FC5647;
+  --black: #111;
+  --white: #fff;
+  --gray: #f5f5f5;
+  --border: #ddd;
+  --warn: #d32f2f;
+  --success: #2e7d32;
+}
+body {
+  font-family: 'Oswald', 'Arial Narrow', sans-serif;
+  font-weight: 400;
+  color: var(--black);
+  background: var(--white);
+  line-height: 1.4;
+  font-size: 15px;
+}
+h1, h2, h3, h4 {
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+h1 { font-size: 2rem; color: var(--accent); }
+h2 { font-size: 1.5rem; color: var(--accent); margin-bottom: 12px; border-bottom: 2px solid var(--accent); padding-bottom: 6px; }
+h3 { font-size: 1.15rem; color: var(--black); margin: 16px 0 8px; }
+h4 { font-size: 1rem; color: #555; margin-bottom: 4px; }
+
+/* NAV */
+.nav { position: sticky; top: 0; z-index: 100; background: var(--white); border-bottom: 3px solid var(--accent); padding: 10px 20px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.nav button { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; text-transform: uppercase; font-size: 0.95rem; padding: 8px 18px; border: 2px solid var(--accent); background: var(--white); color: var(--accent); cursor: pointer; transition: all .15s; border-radius: 3px; }
+.nav button:hover, .nav button.active { background: var(--accent); color: var(--white); }
+.nav .clear-btn { margin-left: auto; border-color: var(--warn); color: var(--warn); }
+.nav .clear-btn:hover { background: var(--warn); color: var(--white); }
+.nav .pdf-btn { border-color: #1565c0; color: #1565c0; font-size: 0.85rem; padding: 6px 14px; }
+.nav .pdf-btn:hover { background: #1565c0; color: var(--white); }
+
+/* VIEWS */
+.view { display: none; max-width: 960px; margin: 0 auto; padding: 24px 20px 60px; }
+.view.active { display: block; }
+
+/* FORM */
+.row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+.field { flex: 1; min-width: 180px; }
+.field label { display: block; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 0.85rem; text-transform: uppercase; color: #555; margin-bottom: 3px; }
+.field input, .field select { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 3px; font-family: 'Oswald', sans-serif; font-size: 0.95rem; background: var(--gray); transition: border-color .15s; }
+.field input:focus { border-color: var(--accent); outline: none; background: #fff; }
+.field .unit { font-size: 0.8rem; color: #888; margin-top: 2px; }
+
+.output-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 12px 0; }
+.output-card { background: var(--gray); border-left: 3px solid var(--accent); padding: 10px 14px; border-radius: 2px; }
+.output-card .label { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 0.78rem; text-transform: uppercase; color: #777; }
+.output-card .value { font-size: 1.3rem; font-weight: 600; color: var(--black); }
+
+/* WARNING */
+.warning-banner { background: #fff3f3; border: 1px solid var(--warn); border-left: 4px solid var(--warn); padding: 10px 14px; margin: 8px 0; border-radius: 3px; display: flex; align-items: flex-start; gap: 10px; font-size: 0.9rem; }
+.warning-banner .dismiss { background: none; border: none; color: var(--warn); cursor: pointer; font-size: 1.2rem; line-height: 1; flex-shrink: 0; }
+
+/* PACKAGES */
+.pkg-card { border: 2px solid var(--border); border-radius: 6px; padding: 16px; margin-bottom: 14px; }
+.pkg-card.recommended { border-color: var(--accent); box-shadow: 0 2px 12px rgba(252,86,71,.15); }
+.pkg-card .pkg-title { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 1.1rem; text-transform: uppercase; margin-bottom: 8px; }
+.pkg-card.recommended .pkg-title { color: var(--accent); }
+.pkg-detail { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; font-size: 0.9rem; }
+.pkg-detail dt { color: #666; }
+.pkg-detail dd { font-weight: 600; text-align: right; }
+
+/* SLIDER */
+.slider-row { display: flex; align-items: center; gap: 12px; margin: 10px 0; }
+.slider-row input[type=range] { flex: 1; accent-color: var(--accent); }
+
+/* BUDGET */
+.budget-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin: 10px 0; }
+.budget-item { text-align: center; padding: 8px; border-radius: 4px; font-size: 0.85rem; }
+.budget-item.conservative { background: #e8f5e9; }
+.budget-item.moderate { background: #fff8e1; }
+.budget-item.aggressive { background: #fce4ec; }
+.budget-item .pct { font-weight: 700; font-size: 1rem; }
+.budget-item .amt { font-weight: 600; }
+
+/* SUMMARY PAGES */
+.summary-page { background: var(--white); color: var(--black); min-height: 100vh; padding: 40px; }
+.summary-page h1 { font-size: 2.2rem; margin-bottom: 6px; }
+.summary-page .subtitle { font-family: 'Oswald', sans-serif; font-size: 1.1rem; color: #555; margin-bottom: 28px; }
+.summary-section { margin-bottom: 28px; }
+.summary-section h2 { font-size: 1.3rem; border-bottom: 2px solid var(--accent); padding-bottom: 4px; margin-bottom: 12px; }
+.summary-table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+.summary-table th, .summary-table td { padding: 8px 12px; text-align: left; border-bottom: 1px solid #eee; }
+.summary-table th { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; text-transform: uppercase; font-size: 0.8rem; color: #777; }
+.summary-table td:last-child { text-align: right; font-weight: 600; }
+.summary-table tr.highlight td { color: var(--accent); font-weight: 700; }
+.summary-highlight { background: var(--gray); padding: 16px 20px; border-left: 4px solid var(--accent); margin: 12px 0; border-radius: 3px; }
+.summary-highlight .big { font-size: 1.8rem; font-weight: 700; color: var(--accent); }
+.summary-highlight .desc { font-size: 0.9rem; color: #555; }
+.pkg-summary { border: 2px solid var(--accent); border-radius: 6px; padding: 20px; margin-top: 16px; }
+.pkg-summary h3 { color: var(--accent); margin-bottom: 10px; }
+
+/* PRINT */
+@media print {
+  .nav, .no-print { display: none !important; }
+  .view { display: none !important; }
+  .view.summary-print { display: block !important; max-width: 100%; padding: 20px; }
+  .summary-page { page-break-after: always; min-height: auto; padding: 20px; }
+}
+</style>
+</head>
+<body>
+
+<div class="nav no-print">
+  <button id="navCalc" class="active" onclick="showView('calculator')">Calculator</button>
+  <button id="navSum1" onclick="showView('summary1')">Summary: Now</button>
+  <button id="navSum2" onclick="showView('summary2')">Summary: Future</button>
+  <button class="pdf-btn" onclick="downloadSummaryPDF()">Download Summary PDF</button>
+  <button class="pdf-btn" onclick="downloadFullPDF()">Download Full Report PDF</button>
+  <button class="clear-btn" onclick="clearAll()">Clear All</button>
+</div>
+
+<!-- ==================== CALCULATOR VIEW ==================== -->
+<div id="calculator" class="view active">
+
+<!-- SECTION 1: PROSPECT INFO -->
+<h1>ROI Calculator</h1>
+<h2>Prospect Info</h2>
+<div class="row">
+  <div class="field"><label>First Name</label><input type="text" id="firstName" oninput="onInput()"></div>
+  <div class="field"><label>Company Name</label><input type="text" id="companyName" oninput="onInput()"></div>
+</div>
+
+<!-- SECTION 2: GOALS -->
+<h2>Your Goals</h2>
+<div class="row">
+  <div class="field"><label>Monthly Revenue Goal</label><input type="text" id="goalRevenue" oninput="calcGoals()" data-fmt="$"></div>
+  <div class="field"><label>Monthly Profit Goal</label><input type="text" id="goalProfit" oninput="calcGoals()" data-fmt="$"></div>
+  <div class="field"><label>Profit Margin Goal</label><input type="text" id="goalMargin" oninput="calcGoals()" data-fmt="%"></div>
+</div>
+<div class="output-grid" id="goalOutputs"></div>
+
+<!-- SECTION 3: WHERE YOU ARE NOW -->
+<h2>Where You Are At</h2>
+<div class="row">
+  <div class="field"><label>Current Monthly Revenue</label><input type="text" id="curRevenue" oninput="calcCurrent()" data-fmt="$"></div>
+  <div class="field"><label>Current Monthly Profit</label><input type="text" id="curProfit" oninput="calcCurrent()" data-fmt="$"></div>
+  <div class="field"><label>Current Profit Margin</label><input type="text" id="curMargin" oninput="calcCurrent()" data-fmt="%"></div>
+  <div class="field"><label>Current Monthly Overhead</label><input type="text" id="curOverhead" oninput="calcCurrent()" data-fmt="$"></div>
+</div>
+<div class="output-grid" id="curOutputs"></div>
+
+<h3>Average Project Numbers</h3>
+<div class="row">
+  <div class="field"><label>Avg Price Per Project</label><input type="text" id="avgPrice" oninput="calcProject()" data-fmt="$"></div>
+  <div class="field"><label>Profit Per Project ($)</label><input type="text" id="projProfit" oninput="calcProject()" data-fmt="$"></div>
+  <div class="field"><label>Profit Per Project (%)</label><input type="text" id="projProfitPct" oninput="calcProject()" data-fmt="%"></div>
+</div>
+<div class="output-grid" id="projOutputs"></div>
+
+<!-- SECTION 4: CAPACITY & CLOSING -->
+<h2>Your Capacity</h2>
+<div class="row">
+  <div class="field"><label>Estimates Per Month</label><input type="text" id="estimates" oninput="calcCapacity()" data-fmt="#"></div>
+  <div class="field"><label>Jobs Completed Per Month</label><input type="text" id="jobsMonth" oninput="calcCapacity()" data-fmt="#"></div>
+  <div class="field"><label>Current Closing Rate</label><input type="text" id="closeRate" oninput="calcCapacity()" data-fmt="%"></div>
+</div>
+<div class="row">
+  <div class="field"><label>Crew Size</label><input type="text" id="crewSize" oninput="calcCapacity()" data-fmt="#"></div>
+  <div class="field"><label>Max Jobs Per Month</label><input type="text" id="maxJobs" oninput="calcCapacity()" data-fmt="#"></div>
+  <div class="field"><label>Capacity %</label><input type="text" id="capacityPct" oninput="calcCapacity()" data-fmt="%"></div>
+</div>
+<div class="row">
+  <div class="field"><label>Estimated Closing Rate With Service</label><input type="text" id="newCloseRate" oninput="calcCapacity()" data-fmt="%"></div>
+</div>
+<div class="output-grid" id="capOutputs"></div>
+
+<!-- SECTION 5: LEAD PRICING -->
+<h2>Lead Pricing</h2>
+<div class="row">
+  <div class="field"><label>Lowest Lead Fee</label><input type="text" id="leadLow" oninput="calcLeads()" data-fmt="$"></div>
+  <div class="field"><label>Highest Lead Fee</label><input type="text" id="leadHigh" oninput="calcLeads()" data-fmt="$"></div>
+  <div class="field"><label>Current Avg Lead Fee</label><input type="text" id="leadAvg" oninput="calcLeads()" data-fmt="$"></div>
+</div>
+<h3>Discounts</h3>
+<div class="row">
+  <div class="field"><label>First Period Days</label><input type="text" id="discDays" value="30" oninput="calcLeads()" data-fmt="#"></div>
+  <div class="field"><label>First Period Discount %</label><input type="text" id="discPct" oninput="calcLeads()" data-fmt="%"></div>
+  <div class="field"><label>Rebate %</label><input type="text" id="rebatePct" oninput="calcLeads()" data-fmt="%"></div>
+  <div class="field"><label>Rebate Period</label>
+    <select id="rebatePeriod"><option value="quarterly">Quarterly in Lead Credits</option><option value="monthly">Monthly</option><option value="annual">Annual</option></select>
+  </div>
+</div>
+<div class="output-grid" id="leadOutputs"></div>
+
+<!-- SECTION 6: PACKAGE RECOMMENDATIONS -->
+<h2>Package Recommendations</h2>
+<div id="budgetSection"></div>
+<div id="packageCards"></div>
+
+<!-- SECTION 7: THE GAP -->
+<h2>The Gap To Your Goals</h2>
+<div class="output-grid" id="gapOutputs"></div>
+
+<!-- SECTION 9: REALITY CHECK -->
+<div id="warnings"></div>
+
+<!-- PRICING POTENTIAL -->
+<h2>Untapped Pricing Potential</h2>
+<p style="margin-bottom:8px; font-size:0.9rem; color:#555;">What if you charged more per project?</p>
+<div class="slider-row">
+  <span>+0%</span>
+  <input type="range" id="priceSlider" min="0" max="25" step="5" value="0" oninput="calcPricing()">
+  <span>+25%</span>
+  <span id="sliderLabel" style="font-weight:700; min-width:50px;">+0%</span>
+</div>
+<div class="output-grid" id="pricingOutputs"></div>
+
+</div><!-- end calculator -->
+
+<!-- ==================== SUMMARY PAGE 1 ==================== -->
+<div id="summary1" class="view">
+  <div class="summary-page" id="summaryPage1Content"></div>
+</div>
+
+<!-- ==================== SUMMARY PAGE 2 ==================== -->
+<div id="summary2" class="view">
+  <div class="summary-page" id="summaryPage2Content"></div>
+</div>
+
+<script>
+// ============================================================
+// DATA: Pricing Tables
+// ============================================================
+const SUBSCRIPTIONS = [
+  [315,450],[350,500],[385,550],[420,600],[455,650],[490,700],[525,750],[560,800],
+  [595,850],[630,900],[665,950],[700,1000],[735,1050],[770,1100],[805,1150],[840,1200],
+  [875,1250],[910,1300],[945,1350],[980,1400],[1015,1450],[1050,1500],[1085,1550],
+  [1120,1600],[1155,1650],[1190,1700],[1225,1750],[1260,1800],[1295,1850],[1330,1900],
+  [1365,1950],[1400,2000],[1435,2050],[1470,2100],[1505,2150],[1540,2200],[1575,2250],
+  [1610,2300],[1645,2350],[1680,2400],[1715,2450],[1750,2500],[1785,2550],[1820,2600],
+  [1855,2650]
+];
+
+const BUNDLES = [
+  [288,288,0],[750,1000,25],[1125,1500,25],[1500,2000,25],[1875,2500,25],[2250,3000,25],
+  [3000,4000,25],[3750,5000,25],[4688,6250,25],[5625,7500,25],[6563,8750,25],
+  [8000,10000,25],[9000,11250,25],[10000,12500,25],[12000,15000,25],[14000,17500,25],
+  [16000,20000,25],[18000,22500,25],[20000,25000,25],[23000,28750,25],[26000,32500,25],
+  [29000,36250,25],[32000,40000,25],[35000,43750,25],[38000,47500,25],[42000,52500,25],
+  [47000,58750,25],[52000,65000,25],[58500,73125,25],[65000,81250,25]
+];
+
+// ============================================================
+// UTILITY
+// ============================================================
+function $(id) { return document.getElementById(id); }
+function num(id) { const v = $(id) ? $(id).value.replace(/[^0-9.\-]/g,'') : ''; return v === '' ? NaN : parseFloat(v); }
+function setVal(id, v) { if ($(id) && !$(id).matches(':focus')) $(id).value = isNaN(v) ? '' : fmt(v, $(id).dataset.fmt); }
+function fmt(v, type) {
+  if (isNaN(v) || v === null || v === undefined) return '—';
+  if (type === '$') return '$' + Number(v).toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+  if (type === '%') return Number(v).toFixed(1) + '%';
+  if (type === '#') return Math.round(v).toLocaleString();
+  return Number(v).toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+}
+function fmtD(v) { return fmt(v, '$'); }
+function fmtP(v) { return fmt(v, '%'); }
+function fmtN(v) { return fmt(v, '#'); }
+function dash(v) { return isNaN(v) ? '—' : v; }
+function card(label, value) { return `<div class="output-card"><div class="label">${label}</div><div class="value">${value}</div></div>`; }
+
+let dismissed = {};
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function showView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav button:not(.clear-btn):not(.pdf-btn)').forEach(b => b.classList.remove('active'));
+  $(id).classList.add('active');
+  if (id === 'calculator') $('navCalc').classList.add('active');
+  if (id === 'summary1') { $('navSum1').classList.add('active'); renderSummary1(); }
+  if (id === 'summary2') { $('navSum2').classList.add('active'); renderSummary2(); }
+}
+
+function clearAll() {
+  document.querySelectorAll('#calculator input[type=text]').forEach(i => i.value = '');
+  $('priceSlider').value = 0;
+  dismissed = {};
+  onInput();
+}
+
+// ============================================================
+// BIDIRECTIONAL MATH: GOALS (Section 2)
+// ============================================================
+function calcGoals() {
+  let rev = num('goalRevenue'), prof = num('goalProfit'), marg = num('goalMargin');
+  const known = [!isNaN(rev), !isNaN(prof), !isNaN(marg)].filter(Boolean).length;
+  if (known >= 2) {
+    if (isNaN(marg) && !isNaN(rev) && !isNaN(prof) && rev > 0) marg = (prof / rev) * 100;
+    if (isNaN(prof) && !isNaN(rev) && !isNaN(marg)) prof = rev * marg / 100;
+    if (isNaN(rev) && !isNaN(prof) && !isNaN(marg) && marg > 0) rev = prof / (marg / 100);
+    setVal('goalRevenue', rev); setVal('goalProfit', prof); setVal('goalMargin', marg);
+  }
+  const overhead = rev - prof;
+  const overheadPct = rev > 0 ? (overhead / rev) * 100 : NaN;
+  $('goalOutputs').innerHTML =
+    card('Revenue Goal', fmtD(rev)) +
+    card('Profit Goal', fmtD(prof)) +
+    card('Profit Margin', fmtP(marg)) +
+    card('Overhead', fmtD(overhead)) +
+    card('Overhead %', fmtP(overheadPct));
+  calcAll();
+}
+
+// ============================================================
+// BIDIRECTIONAL MATH: CURRENT (Section 3)
+// ============================================================
+function calcCurrent() {
+  let rev = num('curRevenue'), prof = num('curProfit'), marg = num('curMargin'), oh = num('curOverhead');
+  const known = [!isNaN(rev), !isNaN(prof), !isNaN(marg), !isNaN(oh)].filter(Boolean).length;
+  if (known >= 2) {
+    // Try to derive missing values
+    if (isNaN(marg) && !isNaN(rev) && !isNaN(prof) && rev > 0) marg = (prof / rev) * 100;
+    if (isNaN(prof) && !isNaN(rev) && !isNaN(marg)) prof = rev * marg / 100;
+    if (isNaN(rev) && !isNaN(prof) && !isNaN(marg) && marg > 0) rev = prof / (marg / 100);
+    if (isNaN(rev) && !isNaN(prof) && !isNaN(oh)) rev = prof + oh;
+    if (isNaN(prof) && !isNaN(rev) && !isNaN(oh)) prof = rev - oh;
+    if (isNaN(oh) && !isNaN(rev) && !isNaN(prof)) oh = rev - prof;
+    if (isNaN(marg) && !isNaN(rev) && !isNaN(prof) && rev > 0) marg = (prof / rev) * 100;
+    if (isNaN(oh) && !isNaN(rev) && !isNaN(prof)) oh = rev - prof;
+    setVal('curRevenue', rev); setVal('curProfit', prof); setVal('curMargin', marg); setVal('curOverhead', oh);
+  }
+  const overheadPct = rev > 0 ? ((oh || (rev - prof)) / rev) * 100 : NaN;
+  $('curOutputs').innerHTML =
+    card('Revenue', fmtD(rev)) +
+    card('Profit', fmtD(prof)) +
+    card('Margin', fmtP(marg)) +
+    card('Overhead', fmtD(isNaN(oh) ? rev - prof : oh)) +
+    card('Overhead %', fmtP(overheadPct));
+  calcAll();
+}
+
+// ============================================================
+// PROJECT NUMBERS (Section 3 sub)
+// ============================================================
+function calcProject() {
+  let price = num('avgPrice'), pp = num('projProfit'), ppPct = num('projProfitPct');
+  const known = [!isNaN(price), !isNaN(pp), !isNaN(ppPct)].filter(Boolean).length;
+  if (known >= 2) {
+    if (isNaN(ppPct) && !isNaN(price) && !isNaN(pp) && price > 0) ppPct = (pp / price) * 100;
+    if (isNaN(pp) && !isNaN(price) && !isNaN(ppPct)) pp = price * ppPct / 100;
+    if (isNaN(price) && !isNaN(pp) && !isNaN(ppPct) && ppPct > 0) price = pp / (ppPct / 100);
+    setVal('avgPrice', price); setVal('projProfit', pp); setVal('projProfitPct', ppPct);
+  }
+  const ohProj = price - pp;
+  const ohProjPct = price > 0 ? (ohProj / price) * 100 : NaN;
+  $('projOutputs').innerHTML =
+    card('Avg Project Price', fmtD(price)) +
+    card('Profit/Project', fmtD(pp)) +
+    card('Profit/Project %', fmtP(ppPct)) +
+    card('Overhead/Project', fmtD(ohProj)) +
+    card('Overhead/Project %', fmtP(ohProjPct));
+  calcAll();
+}
+
+// ============================================================
+// CAPACITY (Section 4)
+// ============================================================
+function calcCapacity() {
+  let est = num('estimates'), jobs = num('jobsMonth'), cr = num('closeRate');
+  let crew = num('crewSize'), maxJ = num('maxJobs'), capPct = num('capacityPct');
+  let newCR = num('newCloseRate');
+
+  // Bidirectional: estimates, jobs, closing rate
+  if (!isNaN(est) && !isNaN(cr) && isNaN(jobs)) jobs = est * cr / 100;
+  if (!isNaN(est) && !isNaN(jobs) && isNaN(cr) && est > 0) cr = (jobs / est) * 100;
+  if (!isNaN(jobs) && !isNaN(cr) && isNaN(est) && cr > 0) est = jobs / (cr / 100);
+
+  // Bidirectional: jobs, maxJobs, capacity
+  if (!isNaN(jobs) && !isNaN(maxJ) && isNaN(capPct) && maxJ > 0) capPct = (jobs / maxJ) * 100;
+  if (!isNaN(capPct) && !isNaN(jobs) && isNaN(maxJ) && capPct > 0) maxJ = jobs / (capPct / 100);
+  if (!isNaN(capPct) && !isNaN(maxJ) && isNaN(jobs)) jobs = maxJ * capPct / 100;
+
+  setVal('estimates', est); setVal('jobsMonth', jobs); setVal('closeRate', cr);
+  setVal('maxJobs', maxJ); setVal('capacityPct', capPct);
+
+  const addLeads = (!isNaN(maxJ) && !isNaN(jobs)) ? Math.max(0, maxJ - jobs) : NaN;
+  const addLeadsNeeded = (!isNaN(addLeads) && !isNaN(newCR) && newCR > 0) ? addLeads / (newCR / 100) : NaN;
+  const newJobsFromService = (!isNaN(addLeadsNeeded) && !isNaN(newCR)) ? addLeadsNeeded * newCR / 100 : NaN;
+  const newTotalJobs = (!isNaN(jobs) && !isNaN(newJobsFromService)) ? jobs + newJobsFromService : NaN;
+
+  $('capOutputs').innerHTML =
+    card('Estimates/Month', fmtN(est)) +
+    card('Jobs/Month', fmtN(jobs)) +
+    card('Closing Rate', fmtP(cr)) +
+    card('Crew Size', fmtN(crew)) +
+    card('Max Jobs/Month', fmtN(maxJ)) +
+    card('Capacity', fmtP(capPct)) +
+    card('Additional Jobs to Max', fmtN(addLeads)) +
+    card('Additional Leads Needed', fmtN(addLeadsNeeded)) +
+    card('New Jobs/Month from Service', fmtN(newJobsFromService)) +
+    card('New Total Jobs/Month', fmtN(newTotalJobs));
+  calcAll();
+}
+
+// ============================================================
+// LEAD PRICING (Section 5)
+// ============================================================
+function calcLeads() {
+  const low = num('leadLow'), high = num('leadHigh'), avg = num('leadAvg');
+  const discDays = num('discDays') || 30, discPct = num('discPct'), rebPct = num('rebatePct');
+  let html = '';
+  if (!isNaN(avg) && avg > 0) {
+    // Show sample CV for a mid-tier subscription
+    const midSub = SUBSCRIPTIONS[Math.floor(SUBSCRIPTIONS.length / 2)];
+    html += card('Sample Monthly (Subscription)', fmtD(midSub[0]));
+    html += card('Sample CV (12-mo)', fmtD(midSub[0] * 12));
+    html += card('Est. Leads/Month (Sample)', fmtN(midSub[1] / avg));
+  }
+  if (!isNaN(discPct)) {
+    html += card(`First ${discDays}-Day Discount`, fmtP(discPct));
+  }
+  if (!isNaN(rebPct)) {
+    html += card('Rebate', fmtP(rebPct) + ' ' + ($('rebatePeriod').value));
+  }
+  $('leadOutputs').innerHTML = html;
+  calcAll();
+}
+
+// ============================================================
+// DERIVED CALCULATIONS: GAP, PACKAGES, WARNINGS, PRICING
+// ============================================================
+function calcAll() {
+  calcGap();
+  calcPackages();
+  calcWarnings();
+  calcPricing();
+}
+
+// Section 7: The Gap
+function calcGap() {
+  const goalRev = num('goalRevenue'), goalProf = num('goalProfit');
+  const curRev = num('curRevenue'), curProf = num('curProfit');
+  const avgP = num('avgPrice'), newCR = num('newCloseRate');
+
+  const revGap = (!isNaN(goalRev) && !isNaN(curRev)) ? goalRev - curRev : NaN;
+  const profGap = (!isNaN(goalProf) && !isNaN(curProf)) ? goalProf - curProf : NaN;
+  const addJobs = (!isNaN(revGap) && !isNaN(avgP) && avgP > 0) ? revGap / avgP : NaN;
+  const leadsNeeded = (!isNaN(addJobs) && !isNaN(newCR) && newCR > 0) ? addJobs / (newCR / 100) : NaN;
+
+  $('gapOutputs').innerHTML =
+    card('Revenue Gap', fmtD(revGap)) +
+    card('Profit Gap', fmtD(profGap)) +
+    card('Additional Jobs Needed', fmtN(addJobs)) +
+    card('Leads Needed', fmtN(leadsNeeded));
+}
+
+// Section 6: Package Recommendations
+function calcPackages() {
+  const avg = num('leadAvg');
+  const maxJ = num('maxJobs'), jobs = num('jobsMonth'), newCR = num('newCloseRate');
+  const avgPrice = num('avgPrice'), projProfitVal = num('projProfit');
+  const curProf = num('curProfit');
+
+  if (isNaN(avg) || avg <= 0 || isNaN(maxJ) || isNaN(jobs)) {
+    $('packageCards').innerHTML = '<p style="color:#888;">Enter lead pricing and capacity data to see recommendations.</p>';
+    $('budgetSection').innerHTML = '';
+    return;
+  }
+
+  const addJobs = Math.max(0, maxJ - jobs);
+  const leadsNeeded = (newCR > 0) ? addJobs / (newCR / 100) : addJobs;
+  const monthlyLeadBudget = leadsNeeded * avg;
+
+  // Find closest packages
+  function findClosestSub(target) {
+    let best = SUBSCRIPTIONS[0], bestDiff = Infinity;
+    for (const s of SUBSCRIPTIONS) {
+      const leads = s[1] / avg;
+      const diff = Math.abs(leads * avg - target);
+      if (diff < bestDiff) { bestDiff = diff; best = s; }
+    }
+    return best;
+  }
+  function findClosestBundle(target) {
+    let best = BUNDLES[1] || BUNDLES[0], bestDiff = Infinity;
+    for (let i = 1; i < BUNDLES.length; i++) {
+      const diff = Math.abs(BUNDLES[i][1] / avg * avg - target);
+      if (diff < bestDiff) { bestDiff = diff; best = BUNDLES[i]; }
+    }
+    return best;
+  }
+
+  const midTarget = monthlyLeadBudget;
+  const upperTarget = midTarget * 2.5;
+  const lowerTarget = midTarget / 1.5;
+
+  const midSub = findClosestSub(midTarget);
+  const upperSub = findClosestSub(upperTarget);
+  const lowerBundle = findClosestBundle(lowerTarget);
+
+  // Budget guideline
+  const incrementalProfit = (!isNaN(projProfitVal) && !isNaN(addJobs)) ? projProfitVal * addJobs : NaN;
+  let budgetHtml = '';
+  if (!isNaN(incrementalProfit) && incrementalProfit > 0) {
+    budgetHtml = '<h3>Suggested Investment Range</h3><div class="budget-grid">';
+    [5,10,15,20,25,30].forEach(p => {
+      const amt = incrementalProfit * p / 100;
+      const tier = p <= 10 ? 'conservative' : p <= 20 ? 'moderate' : 'aggressive';
+      const label = p <= 10 ? 'Conservative' : p <= 20 ? 'Moderate' : 'Aggressive';
+      budgetHtml += `<div class="budget-item ${tier}"><div class="pct">${p}%</div><div class="amt">${fmtD(amt)}/mo</div><div>${label}</div></div>`;
+    });
+    budgetHtml += '</div>';
+  }
+  $('budgetSection').innerHTML = budgetHtml;
+
+  function pkgCard(pkg, type, label, isRec) {
+    const isSub = type === 'Subscription';
+    const cost = pkg[0];
+    const base = pkg[1];
+    const saved = base - cost;
+    const disc = isSub ? 30 : (pkg[2] || 25);
+    const leadsEst = avg > 0 ? Math.round(base / avg) : 0;
+    const newJobsEst = newCR > 0 ? leadsEst * newCR / 100 : 0;
+    const newRev = !isNaN(avgPrice) ? newJobsEst * avgPrice : 0;
+    const newProf = !isNaN(projProfitVal) ? newJobsEst * projProfitVal : 0;
+    const cv = isSub ? cost * 12 : NaN;
+
+    return `<div class="pkg-card ${isRec ? 'recommended' : ''}">
+      <div class="pkg-title">${label} — ${type}</div>
+      <dl class="pkg-detail">
+        <dt>Base Price</dt><dd>${fmtD(base)}</dd>
+        <dt>Your Price</dt><dd>${fmtD(cost)}${isSub ? '/mo' : ' one-time'}</dd>
+        <dt>Discount</dt><dd>${disc}% off</dd>
+        <dt>You Save</dt><dd>${fmtD(saved)} in free lead credits</dd>
+        ${isSub ? `<dt>Contract Value (CV)</dt><dd>${fmtD(cv)}</dd>` : ''}
+        <dt>Est. Leads/Month</dt><dd>${fmtN(leadsEst)}</dd>
+        <dt>Est. New Jobs/Month</dt><dd>${(newCR > 0 ? fmtN(newJobsEst) : '—')}</dd>
+        <dt>Est. New Revenue/Month</dt><dd>${fmtD(newRev)}</dd>
+        <dt>Est. New Profit/Month</dt><dd>${fmtD(newProf)}</dd>
+      </dl>
+      <p style="margin-top:8px;font-size:0.85rem;color:var(--success);font-weight:600;">Annual Membership Fee ($288) — Waived for Life</p>
+    </div>`;
+  }
+
+  $('packageCards').innerHTML =
+    pkgCard(upperSub, 'Subscription', 'Upper Package', false) +
+    pkgCard(midSub, 'Subscription', 'Recommended Package', true) +
+    pkgCard(lowerBundle, 'Bundle', 'Lower Package', false);
+}
+
+// Section 9: Reality Check
+function calcWarnings() {
+  const rev = num('curRevenue'), prof = num('curProfit'), marg = num('curMargin');
+  const jobs = num('jobsMonth'), avgP = num('avgPrice'), oh = num('curOverhead');
+  const warnings = [];
+
+  if (!isNaN(jobs) && !isNaN(avgP) && !isNaN(rev) && rev > 0) {
+    const implied = jobs * avgP;
+    const ratio = implied / rev;
+    if (ratio < 0.6 || ratio > 1.4) {
+      warnings.push(`Your monthly revenue of ${fmtD(rev)} doesn't match your ${fmtN(jobs)} jobs × ${fmtD(avgP)} average — that adds up to ${fmtD(implied)}. Double-check these numbers.`);
+    }
+  }
+  if (!isNaN(marg) && marg > 95) warnings.push(`A ${fmtP(marg)} profit margin is unusually high for a service business. Please verify.`);
+  if (!isNaN(prof) && !isNaN(rev) && prof > rev) warnings.push(`Stated profit (${fmtD(prof)}) is greater than revenue (${fmtD(rev)}). This isn't possible.`);
+  if (!isNaN(prof) && !isNaN(oh) && !isNaN(rev) && rev > 0) {
+    const total = ((prof + oh) / rev) * 100;
+    if (Math.abs(total - 100) > 5) warnings.push(`Overhead (${fmtD(oh)}) + Profit (${fmtD(prof)}) = ${fmtD(prof+oh)}, but revenue is ${fmtD(rev)}. These should roughly match.`);
+  }
+
+  let html = '';
+  warnings.forEach((w, i) => {
+    if (!dismissed['w' + i]) {
+      html += `<div class="warning-banner"><span>${w}</span><button class="dismiss" onclick="dismissed['w${i}']=true;calcWarnings();">&times;</button></div>`;
+    }
+  });
+  $('warnings').innerHTML = html;
+}
+
+// Pricing Potential
+function calcPricing() {
+  const pct = parseInt($('priceSlider').value) || 0;
+  $('sliderLabel').textContent = '+' + pct + '%';
+  const avgP = num('avgPrice'), jobs = num('jobsMonth'), profPct = num('projProfitPct');
+  if (isNaN(avgP) || isNaN(jobs)) {
+    $('pricingOutputs').innerHTML = '<div class="output-card"><div class="label">Enter project price and jobs first</div></div>';
+    return;
+  }
+  const newPrice = avgP * (1 + pct / 100);
+  const curMonthly = avgP * jobs;
+  const newMonthly = newPrice * jobs;
+  const diff = newMonthly - curMonthly;
+  const margin = !isNaN(profPct) ? profPct / 100 : 0;
+  $('pricingOutputs').innerHTML =
+    card('New Avg Price', fmtD(newPrice)) +
+    card('New Monthly Revenue', fmtD(newMonthly)) +
+    card('Monthly Increase', fmtD(diff)) +
+    card('Annual Increase', fmtD(diff * 12)) +
+    card('Added Monthly Profit', fmtD(diff * margin)) +
+    card('Added Annual Profit', fmtD(diff * margin * 12));
+}
+
+// ============================================================
+// GENERAL INPUT HANDLER
+// ============================================================
+function onInput() {
+  calcGoals(); calcCurrent(); calcProject(); calcCapacity(); calcLeads();
+}
+
+// ============================================================
+// SUMMARY PAGE 1: Where They Are Now
+// ============================================================
+function renderSummary1() {
+  const fn = $('firstName').value || 'Prospect';
+  const cn = $('companyName').value || 'Your Company';
+  const rev = num('curRevenue'), prof = num('curProfit'), marg = num('curMargin'), oh = num('curOverhead');
+  const jobs = num('jobsMonth'), avgP = num('avgPrice'), pp = num('projProfit');
+  const capPct = num('capacityPct'), maxJ = num('maxJobs');
+  const goalRev = num('goalRevenue'), goalProf = num('goalProfit');
+
+  const ohVal = !isNaN(oh) ? oh : (!isNaN(rev) && !isNaN(prof) ? rev - prof : NaN);
+  const revGap = (!isNaN(goalRev) && !isNaN(rev)) ? goalRev - rev : NaN;
+  const profGap = (!isNaN(goalProf) && !isNaN(prof)) ? goalProf - prof : NaN;
+  const unusedCap = (!isNaN(capPct) && !isNaN(maxJ) && !isNaN(avgP) && !isNaN(marg)) ?
+    (maxJ - (maxJ * capPct / 100)) * avgP * (marg / 100) : NaN;
+
+  function row(label, val) { return `<tr><td>${label}</td><td>${val}</td></tr>`; }
+  function hrow(label, val) { return `<tr class="highlight"><td>${label}</td><td>${val}</td></tr>`; }
+
+  function timeTable(monthly) {
+    if (isNaN(monthly)) return '';
+    return `
+      ${row('Monthly', fmtD(monthly))}
+      ${row('Quarterly', fmtD(monthly * 3))}
+      ${row('Bi-Annual', fmtD(monthly * 6))}
+      ${row('Annual', fmtD(monthly * 12))}
+      ${row('Year 2', fmtD(monthly * 24))}
+      ${row('Year 5', fmtD(monthly * 60))}
+      ${row('Year 10', fmtD(monthly * 120))}`;
+  }
+  function jobTimeTable(monthly) {
+    if (isNaN(monthly)) return '';
+    return `
+      ${row('Monthly', fmtN(monthly))}
+      ${row('Quarterly', fmtN(monthly * 3))}
+      ${row('Bi-Annual', fmtN(monthly * 6))}
+      ${row('Annual', fmtN(monthly * 12))}
+      ${row('Year 2', fmtN(monthly * 24))}
+      ${row('Year 5', fmtN(monthly * 60))}
+      ${row('Year 10', fmtN(monthly * 120))}`;
+  }
+
+  $('summaryPage1Content').innerHTML = `
+    <h1>Where ${fn}'s ${cn} Is Now</h1>
+    <p class="subtitle">Current Business Assessment</p>
+
+    <div class="summary-section">
+      <h2>Financial Snapshot</h2>
+      <table class="summary-table">
+        <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+        <tbody>
+          ${row('Monthly Revenue', fmtD(rev))}
+          ${row('Monthly Overhead', fmtD(ohVal))}
+          ${hrow('Monthly Profit', fmtD(prof))}
+          ${row('Profit Margin', fmtP(marg))}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="summary-section">
+      <h2>Revenue Projections (If Nothing Changes)</h2>
+      <table class="summary-table">
+        <thead><tr><th>Period</th><th>Revenue</th></tr></thead>
+        <tbody>${timeTable(rev)}</tbody>
+      </table>
+    </div>
+
+    <div class="summary-section">
+      <h2>Profit Projections (If Nothing Changes)</h2>
+      <table class="summary-table">
+        <thead><tr><th>Period</th><th>Profit</th></tr></thead>
+        <tbody>${timeTable(prof)}</tbody>
+      </table>
+    </div>
+
+    <div class="summary-section">
+      <h2>Job Volume</h2>
+      <table class="summary-table">
+        <thead><tr><th>Period</th><th>Jobs</th></tr></thead>
+        <tbody>${jobTimeTable(jobs)}</tbody>
+      </table>
+    </div>
+
+    <div class="summary-section">
+      <h2>Capacity & Project Detail</h2>
+      <table class="summary-table">
+        <tbody>
+          ${row('Current Capacity', fmtP(capPct))}
+          ${row('Average Project Price', fmtD(avgP))}
+          ${row('Profit Per Project', fmtD(pp))}
+          ${!isNaN(unusedCap) ? hrow('Monthly Profit Left on the Table', fmtD(unusedCap)) : ''}
+        </tbody>
+      </table>
+    </div>
+
+    ${(!isNaN(revGap) || !isNaN(profGap)) ? `
+    <div class="summary-section">
+      <h2>The Gap to Your Goals</h2>
+      <div class="summary-highlight">
+        <div class="big">${fmtD(revGap)}</div>
+        <div class="desc">Monthly revenue gap to your ${fmtD(goalRev)} goal</div>
+      </div>
+      <div class="summary-highlight">
+        <div class="big">${fmtD(profGap)}</div>
+        <div class="desc">Monthly profit gap to your ${fmtD(goalProf)} goal</div>
+      </div>
+    </div>` : ''}
+  `;
+}
+
+// ============================================================
+// SUMMARY PAGE 2: Where They Are Going
+// ============================================================
+function renderSummary2() {
+  const fn = $('firstName').value || 'Prospect';
+  const cn = $('companyName').value || 'Your Company';
+  const rev = num('curRevenue'), prof = num('curProfit'), marg = num('curMargin');
+  const jobs = num('jobsMonth'), avgP = num('avgPrice'), pp = num('projProfit');
+  const maxJ = num('maxJobs'), newCR = num('newCloseRate'), crew = num('crewSize');
+  const avg = num('leadAvg');
+  const addJobs = (!isNaN(maxJ) && !isNaN(jobs)) ? Math.max(0, maxJ - jobs) : NaN;
+  const leadsNeeded = (!isNaN(addJobs) && !isNaN(newCR) && newCR > 0) ? addJobs / (newCR / 100) : NaN;
+  const newJobsFromService = (!isNaN(leadsNeeded) && !isNaN(newCR)) ? leadsNeeded * newCR / 100 : NaN;
+  const totalJobs = (!isNaN(jobs) && !isNaN(newJobsFromService)) ? jobs + newJobsFromService : NaN;
+  const newMonthlyRev = (!isNaN(totalJobs) && !isNaN(avgP)) ? totalJobs * avgP : NaN;
+  const newMonthlyProf = (!isNaN(totalJobs) && !isNaN(pp)) ? totalJobs * pp : NaN;
+  const newMargin = (!isNaN(newMonthlyProf) && !isNaN(newMonthlyRev) && newMonthlyRev > 0) ? (newMonthlyProf / newMonthlyRev) * 100 : marg;
+  const perEmployee = (!isNaN(newMonthlyRev) && !isNaN(crew) && crew > 0) ? newMonthlyRev / crew : NaN;
+
+  function row(label, val) { return `<tr><td>${label}</td><td>${val}</td></tr>`; }
+  function hrow(label, val) { return `<tr class="highlight"><td>${label}</td><td>${val}</td></tr>`; }
+
+  function projTable(monthly) {
+    if (isNaN(monthly)) return '';
+    return `
+      ${row('Next Month', fmtD(monthly))}
+      ${row('Quarter', fmtD(monthly * 3))}
+      ${row('Bi-Annual', fmtD(monthly * 6))}
+      ${row('Year 1', fmtD(monthly * 12))}
+      ${row('Year 3', fmtD(monthly * 36))}
+      ${row('Year 5', fmtD(monthly * 60))}
+      ${row('Year 10', fmtD(monthly * 120))}`;
+  }
+
+  // Recommended package (middle)
+  let pkgHtml = '';
+  if (!isNaN(avg) && avg > 0 && !isNaN(maxJ) && !isNaN(jobs)) {
+    const addJ = Math.max(0, maxJ - jobs);
+    const leads = (newCR > 0) ? addJ / (newCR / 100) : addJ;
+    const target = leads * avg;
+    let best = SUBSCRIPTIONS[0], bestDiff = Infinity;
+    for (const s of SUBSCRIPTIONS) {
+      const diff = Math.abs(s[1] - target);
+      if (diff < bestDiff) { bestDiff = diff; best = s; }
+    }
+    const saved = best[1] - best[0];
+    pkgHtml = `
+    <div class="summary-section">
+      <h2>Recommended Package</h2>
+      <div class="pkg-summary">
+        <h3>12-Month Subscription — 30% Off</h3>
+        <table class="summary-table">
+          <tbody>
+            ${row('Base Value', fmtD(best[1]))}
+            ${hrow('Your Price', fmtD(best[0]) + '/mo')}
+            ${row('You Save', fmtD(saved) + ' in free lead credits')}
+            ${row('Contract Value', fmtD(best[0] * 12))}
+            ${row('Est. Leads/Month', fmtN(Math.round(best[1] / avg)))}
+          </tbody>
+        </table>
+        <p style="margin-top:12px;font-weight:600;color:var(--success);">Annual Membership Fee ($288) — Waived for Life</p>
+      </div>
+    </div>`;
+  }
+
+  // Lead pricing section
+  let leadSection = '';
+  const leadLow = num('leadLow'), leadHigh = num('leadHigh');
+  if ((!isNaN(avg) && avg > 0) || (!isNaN(leadLow) && leadLow > 0) || (!isNaN(leadHigh) && leadHigh > 0)) {
+    leadSection = `
+    <div class="summary-section">
+      <h2>Lead Pricing</h2>
+      <table class="summary-table">
+        <tbody>
+          ${!isNaN(leadLow) ? row('Lowest Lead Fee', fmtD(leadLow)) : ''}
+          ${!isNaN(leadHigh) ? row('Highest Lead Fee', fmtD(leadHigh)) : ''}
+          ${!isNaN(avg) ? row('Average Lead Fee', fmtD(avg)) : ''}
+        </tbody>
+      </table>
+    </div>`;
+  }
+
+  // Employee scaling
+  let empHtml = '';
+  if (!isNaN(newMonthlyRev) && !isNaN(crew) && crew > 0 && !isNaN(avgP)) {
+    const jobsPerPerson = totalJobs / crew;
+    empHtml = `
+    <div class="summary-section">
+      <h2>Scaling With Your Team</h2>
+      <table class="summary-table">
+        <thead><tr><th>Crew Size</th><th>Total Jobs/Month</th><th>Monthly Revenue</th><th>Monthly Profit</th></tr></thead>
+        <tbody>
+          ${[0,1,2,3].map(add => {
+            const c = crew + add;
+            const j = totalJobs + (add * jobsPerPerson);
+            const r = j * avgP;
+            const p = !isNaN(pp) ? j * pp : NaN;
+            return `<tr${add===0?' class="highlight"':''}><td>${fmtN(c)}${add===0?' (Current)':` (+${add})`}</td><td>${fmtN(j)}</td><td>${fmtD(r)}</td><td>${fmtD(p)}</td></tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>`;
+  }
+
+  $('summaryPage2Content').innerHTML = `
+    <h1>Where ${fn}'s ${cn} Is Going</h1>
+    <p class="subtitle">Growth Projection With This Service</p>
+
+    <div class="summary-section">
+      <h2>Projected Monthly Performance</h2>
+      <table class="summary-table">
+        <tbody>
+          ${row('Current Jobs/Month', fmtN(jobs))}
+          ${row('New Jobs from Leads', fmtN(newJobsFromService))}
+          ${hrow('Total Jobs/Month', fmtN(totalJobs))}
+          ${hrow('New Monthly Revenue', fmtD(newMonthlyRev))}
+          ${hrow('New Monthly Profit', fmtD(newMonthlyProf))}
+          ${row('Profit Margin', fmtP(newMargin))}
+          ${!isNaN(perEmployee) ? row('Revenue Per Employee', fmtD(perEmployee)) : ''}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="summary-section">
+      <h2>Revenue Projections</h2>
+      <table class="summary-table">
+        <thead><tr><th>Period</th><th>Revenue</th></tr></thead>
+        <tbody>${projTable(newMonthlyRev)}</tbody>
+      </table>
+    </div>
+
+    <div class="summary-section">
+      <h2>Profit Projections</h2>
+      <table class="summary-table">
+        <thead><tr><th>Period</th><th>Profit</th></tr></thead>
+        <tbody>${projTable(newMonthlyProf)}</tbody>
+      </table>
+    </div>
+
+    ${empHtml}
+    ${pkgHtml}
+    ${leadSection}
+  `;
+}
+
+// ============================================================
+// PDF EXPORT
+// ============================================================
+function downloadSummaryPDF() {
+  renderSummary1();
+  renderSummary2();
+  const fn = $('firstName').value || 'Prospect';
+  const cn = $('companyName').value || 'Company';
+  const content = $('summaryPage1Content').outerHTML + '<div style="page-break-before:always;"></div>' + $('summaryPage2Content').outerHTML;
+  openPrintWindow(content, `ROI Summary - ${fn} ${cn}`);
+}
+
+function downloadFullPDF() {
+  renderSummary1();
+  renderSummary2();
+  const fn = $('firstName').value || 'Prospect';
+  const cn = $('companyName').value || 'Company';
+
+  // Clone the calculator and remove interactivity
+  const calcClone = $('calculator').cloneNode(true);
+  calcClone.querySelectorAll('input, select').forEach(el => {
+    const span = document.createElement('span');
+    span.style.fontWeight = '600';
+    span.style.padding = '4px 0';
+    span.style.display = 'inline-block';
+    span.textContent = el.value || '—';
+    el.replaceWith(span);
+  });
+  calcClone.querySelectorAll('.slider-row').forEach(el => {
+    const pct = $('priceSlider').value;
+    el.innerHTML = `<span style="font-weight:600;">+${pct}%</span>`;
+  });
+
+  const content = calcClone.outerHTML +
+    '<div style="page-break-before:always;"></div>' +
+    $('summaryPage1Content').outerHTML +
+    '<div style="page-break-before:always;"></div>' +
+    $('summaryPage2Content').outerHTML;
+  openPrintWindow(content, `Full ROI Report - ${fn} ${cn}`);
+}
+
+function openPrintWindow(bodyContent, title) {
+  const w = window.open('', '_blank');
+  w.document.write(`<!DOCTYPE html><html><head>
+    <title>${title}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;700&family=Oswald:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+      body { font-family: 'Oswald', 'Arial Narrow', sans-serif; font-weight: 400; color: #111; background: #fff; line-height: 1.4; font-size: 14px; padding: 20px; }
+      h1, h2, h3, h4 { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+      h1 { font-size: 2rem; color: #FC5647; }
+      h2 { font-size: 1.3rem; color: #FC5647; margin-bottom: 10px; border-bottom: 2px solid #FC5647; padding-bottom: 4px; margin-top: 20px; }
+      h3 { font-size: 1.1rem; margin: 14px 0 6px; }
+      .subtitle { font-family: 'Oswald', sans-serif; font-size: 1rem; color: #555; margin-bottom: 24px; }
+      table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-bottom: 12px; }
+      th, td { padding: 6px 10px; text-align: left; border-bottom: 1px solid #eee; }
+      th { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; text-transform: uppercase; font-size: 0.78rem; color: #777; }
+      td:last-child { text-align: right; font-weight: 600; }
+      tr.highlight td { color: #FC5647; font-weight: 700; }
+      .summary-highlight { background: #f5f5f5; padding: 14px 18px; border-left: 4px solid #FC5647; margin: 10px 0; border-radius: 3px; }
+      .summary-highlight .big { font-size: 1.6rem; font-weight: 700; color: #FC5647; }
+      .summary-highlight .desc { font-size: 0.85rem; color: #555; }
+      .pkg-summary { border: 2px solid #FC5647; border-radius: 6px; padding: 16px; margin-top: 14px; }
+      .pkg-summary h3 { color: #FC5647; margin-bottom: 8px; }
+      .output-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; margin: 10px 0; }
+      .output-card { background: #f5f5f5; border-left: 3px solid #FC5647; padding: 8px 12px; border-radius: 2px; }
+      .output-card .label { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 0.72rem; text-transform: uppercase; color: #777; }
+      .output-card .value { font-size: 1.1rem; font-weight: 600; }
+      .row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+      .field { flex: 1; min-width: 140px; }
+      .field label { display: block; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 0.78rem; text-transform: uppercase; color: #555; margin-bottom: 2px; }
+      .pkg-card { border: 2px solid #ddd; border-radius: 6px; padding: 14px; margin-bottom: 12px; }
+      .pkg-card.recommended { border-color: #FC5647; }
+      .pkg-card .pkg-title { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 1rem; text-transform: uppercase; margin-bottom: 6px; }
+      .pkg-card.recommended .pkg-title { color: #FC5647; }
+      .pkg-detail { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 14px; font-size: 0.85rem; }
+      .pkg-detail dt { color: #666; }
+      .pkg-detail dd { font-weight: 600; text-align: right; }
+      .budget-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 8px 0; }
+      .budget-item { text-align: center; padding: 6px; border-radius: 4px; font-size: 0.8rem; }
+      .budget-item.conservative { background: #e8f5e9; }
+      .budget-item.moderate { background: #fff8e1; }
+      .budget-item.aggressive { background: #fce4ec; }
+      .budget-item .pct { font-weight: 700; font-size: 0.9rem; }
+      .warning-banner { display: none; }
+      .summary-page { page-break-after: always; }
+      .summary-section { margin-bottom: 20px; }
+      @media print { body { padding: 10px; } .summary-page { page-break-after: always; } }
+    </style>
+  </head><body>${bodyContent}</body></html>`);
+  w.document.close();
+  setTimeout(() => { w.print(); }, 600);
+}
+
+// Init
+onInput();
+</script>
+</body>
+</html>
